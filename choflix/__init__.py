@@ -2,4 +2,4 @@
 
 APP_NAME = "Choflix Notice"
 APP_ID = "ChoflixNotice"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"

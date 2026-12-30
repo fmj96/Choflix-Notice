@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMainWindow, QMenu, QMessageBox,
@@ -16,7 +17,7 @@ from .broadcast_tab import BroadcastTab
 from .log_tab import LogTab
 from .schedule_tab import ScheduleTab, format_next
 from .settings_tab import SettingsTab
-from .widgets import app_icon
+from .widgets import app_icon, brand_label
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +71,7 @@ class MainWindow(QMainWindow):
 
         self._playing_text = ""
         self._elapsed = ""
+        self._toast_until = 0.0
 
         # ScheduleTab 이 만들어지면서 열 폭을 적용하고 저장을 요청하므로
         # 저장 타이머를 UI 보다 먼저 준비해 둔다.
@@ -172,11 +174,24 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.tabs, 1)
         self.setCentralWidget(central)
 
+        # 하단 바: 왼쪽에 다음 방송, 가운데 브랜드, 오른쪽에 대기열.
+        # QStatusBar 를 쓰면 가운데 정렬이 안 되고 showMessage 가 위젯을 가리므로
+        # 직접 구성한다. 토스트는 왼쪽 칸에 잠깐 띄운다.
+        bottom_bar = QWidget()
+        bottom_bar.setStyleSheet("QWidget { background: #f2f2f2; }")
+        bottom_layout = QHBoxLayout(bottom_bar)
+        bottom_layout.setContentsMargins(10, 4, 10, 5)
+        bottom_layout.setSpacing(10)
+
         self.status_next = QLabel()
         self.status_queue = QLabel()
-        bar = self.statusBar()
-        bar.addWidget(self.status_next, 1)
-        bar.addPermanentWidget(self.status_queue)
+        self.status_queue.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.status_queue.setStyleSheet("color:#666;")
+
+        bottom_layout.addWidget(self.status_next, 1)
+        bottom_layout.addWidget(brand_label(), 0)
+        bottom_layout.addWidget(self.status_queue, 1)
+        layout.addWidget(bottom_bar)
 
         self._show_idle()
 
@@ -235,7 +250,10 @@ class MainWindow(QMainWindow):
         self.toast("방송을 중지했습니다.")
 
     def toast(self, message: str, seconds: int = 4) -> None:
-        self.statusBar().showMessage(message, seconds * 1000)
+        """하단 왼쪽에 잠깐 알림을 띄운다. 그 동안은 '다음 방송' 갱신을 멈춘다."""
+        self._toast_until = time.monotonic() + seconds
+        self.status_next.setText(message)
+        self.status_next.setStyleSheet("color:#2f6fdb; font-weight:600;")
 
     # --------------------------------------------------------------- 신호 처리
     def _show_idle(self) -> None:
@@ -297,6 +315,8 @@ class MainWindow(QMainWindow):
         self.status_queue.setText(f"대기열 {pending}건" if pending else "")
 
     def _update_next_label(self) -> None:
+        if time.monotonic() < self._toast_until:
+            return          # 토스트가 떠 있는 동안은 건드리지 않는다
         upcoming = self.scheduler.upcoming()
         if not upcoming:
             self.status_next.setText("예정된 방송 없음")

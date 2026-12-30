@@ -15,7 +15,7 @@ from ..models import (
     REPEAT_DAILY, REPEAT_INTERVAL, REPEAT_LABELS, REPEAT_ONCE, REPEAT_WEEKLY,
     ScheduleItem, format_datetime_kr,
 )
-from .widgets import BigTimeEdit, WeekdaySelector
+from .widgets import BigTimeEdit, WeekdaySelector, brand_label
 
 AUDIO_FILTER = "오디오 파일 (*.wav *.mp3 *.ogg *.flac *.aiff *.m4a);;모든 파일 (*.*)"
 _REPEAT_ORDER = [REPEAT_ONCE, REPEAT_DAILY, REPEAT_WEEKLY, REPEAT_INTERVAL]
@@ -49,6 +49,7 @@ class ScheduleDialog(QDialog):
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
+        root.addWidget(brand_label())
 
         self._load(self._item)
         self._refresh_preview()

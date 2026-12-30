@@ -4,13 +4,25 @@ from __future__ import annotations
 from PySide6.QtCore import QLocale, QRectF, QSize, Qt, QTime, Signal
 from PySide6.QtGui import QBrush, QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QPushButton, QTimeEdit, QWidget,
+    QCheckBox, QHBoxLayout, QLabel, QPushButton, QTimeEdit, QWidget,
 )
 
 from ..models import WEEKDAY_NAMES
 
 ACCENT = "#2f6fdb"
 DANGER = "#c0392b"
+
+BRAND_TEXT = "Powered by CHOFLIX AI LAB"
+BRAND_STYLE = "color:#9e9e9e; font-size:11px; letter-spacing:0.3px;"
+
+
+def brand_label(parent: QWidget | None = None) -> QLabel:
+    """모든 화면 아래에 들어가는 브랜드 표기. 작고 옅게, 가운데."""
+    label = QLabel(BRAND_TEXT, parent)
+    label.setAlignment(Qt.AlignCenter)
+    label.setStyleSheet(BRAND_STYLE)
+    label.setToolTip(BRAND_TEXT)
+    return label
 
 
 class WeekdaySelector(QWidget):
